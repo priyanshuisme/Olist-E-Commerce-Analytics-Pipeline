@@ -1,0 +1,122 @@
+[
+  {
+    "id": 1, "difficulty": "easy",
+    "question": "What is the total revenue from delivered orders?",
+    "reference_sql": "SELECT SUM(price) AS total_revenue FROM order_details WHERE order_status = 'delivered'",
+    "notes": "Plain aggregate. Revenue = SUM(price) of delivered orders."
+  },
+  {
+    "id": 2, "difficulty": "easy",
+    "question": "How many delivered orders are there?",
+    "reference_sql": "SELECT COUNT(DISTINCT order_id) AS delivered_orders FROM order_details WHERE order_status = 'delivered'",
+    "notes": "order_details has one row per item, so orders need COUNT(DISTINCT order_id)."
+  },
+  {
+    "id": 3, "difficulty": "easy",
+    "question": "How many unique customers have placed an order?",
+    "reference_sql": "SELECT COUNT(DISTINCT customer_unique_id) AS customers FROM order_details",
+    "notes": "People are customer_unique_id, not customer_id. No status filter: placing an order is not the same as delivery."
+  },
+  {
+    "id": 4, "difficulty": "easy",
+    "question": "Which product category has the highest revenue?",
+    "reference_sql": "SELECT product_category_name_english AS category FROM order_details WHERE order_status = 'delivered' GROUP BY product_category_name_english ORDER BY SUM(price) DESC LIMIT 1",
+    "notes": "Group by and top 1."
+  },
+  {
+    "id": 5, "difficulty": "easy",
+    "question": "What is the average order value for delivered orders?",
+    "reference_sql": "SELECT SUM(price) / COUNT(DISTINCT order_id) AS avg_order_value FROM order_details WHERE order_status = 'delivered'",
+    "notes": "Revenue per distinct order, not the average of item prices."
+  },
+  {
+    "id": 6, "difficulty": "easy",
+    "question": "What was the revenue in November 2017?",
+    "reference_sql": "SELECT revenue FROM sales_monthly WHERE order_month = '2017-11'",
+    "notes": "Answerable from the gold monthly table (order_month is a 'YYYY-MM' string)."
+  },
+  {
+    "id": 7, "difficulty": "medium",
+    "question": "Show the top 5 customer states by revenue.",
+    "reference_sql": "SELECT customer_state, SUM(price) AS revenue FROM order_details WHERE order_status = 'delivered' GROUP BY customer_state ORDER BY revenue DESC LIMIT 5",
+    "notes": "Group by with ranking and limit."
+  },
+  {
+    "id": 8, "difficulty": "medium",
+    "question": "Which 5 product categories have the most delivered orders?",
+    "reference_sql": "SELECT product_category_name_english AS category, COUNT(DISTINCT order_id) AS delivered_orders FROM order_details WHERE order_status = 'delivered' GROUP BY product_category_name_english ORDER BY delivered_orders DESC LIMIT 5",
+    "notes": "Counts orders (distinct), not items."
+  },
+  {
+    "id": 9, "difficulty": "medium",
+    "question": "What percentage of payments, by number of payments, use a credit card?",
+    "reference_sql": "SELECT pct_of_payments FROM payment_type_mix WHERE payment_type = 'credit_card'",
+    "notes": "Answer exists precomputed in payment_type_mix. By count, not by value."
+  },
+  {
+    "id": 10, "difficulty": "medium",
+    "question": "How many orders were delivered late?",
+    "reference_sql": "SELECT COUNT(DISTINCT order_id) AS late_orders FROM order_details WHERE order_status = 'delivered' AND is_late",
+    "notes": "Late = delivered after the estimated date. Orders, not items."
+  },
+  {
+    "id": 11, "difficulty": "medium",
+    "question": "Show monthly revenue for 2018.",
+    "reference_sql": "SELECT order_month, revenue FROM sales_monthly WHERE order_month LIKE '2018-%'",
+    "notes": "Time trend from the gold monthly table."
+  },
+  {
+    "id": 12, "difficulty": "medium",
+    "question": "Who are the top 3 sellers by revenue, with their revenue and number of orders?",
+    "reference_sql": "SELECT seller_id, revenue, orders FROM top_sellers WHERE rank <= 3",
+    "notes": "Uses the gold top_sellers table."
+  },
+  {
+    "id": 13, "difficulty": "hard",
+    "question": "For each customer state, which product category has the highest revenue?",
+    "reference_sql": "SELECT customer_state, category FROM (SELECT customer_state, product_category_name_english AS category, ROW_NUMBER() OVER (PARTITION BY customer_state ORDER BY SUM(price) DESC, product_category_name_english) AS rn FROM order_details WHERE order_status = 'delivered' GROUP BY customer_state, product_category_name_english) WHERE rn = 1",
+    "notes": "Top 1 per group needs a window function (ROW_NUMBER or RANK), not a plain LIMIT."
+  },
+  {
+    "id": 14, "difficulty": "hard",
+    "question": "Which month between February 2017 and December 2017 had the highest month-over-month revenue growth percentage?",
+    "reference_sql": "WITH g AS (SELECT order_month, revenue, LAG(revenue) OVER (ORDER BY order_month) AS prev_revenue FROM sales_monthly) SELECT order_month FROM g WHERE order_month BETWEEN '2017-02' AND '2017-12' ORDER BY (revenue - prev_revenue) / prev_revenue DESC LIMIT 1",
+    "notes": "LAG must run over all months and the date range filter applied after, otherwise February loses its previous month."
+  },
+  {
+    "id": 15, "difficulty": "hard",
+    "question": "What is the 3-month moving average of monthly revenue for June 2018?",
+    "reference_sql": "WITH m AS (SELECT order_month, AVG(revenue) OVER (ORDER BY order_month ROWS BETWEEN 2 PRECEDING AND CURRENT ROW) AS moving_avg FROM sales_monthly) SELECT moving_avg FROM m WHERE order_month = '2018-06'",
+    "notes": "Window frame (2 preceding + current) and filter after the window."
+  },
+  {
+    "id": 16, "difficulty": "hard",
+    "question": "Among customer states with at least 500 delivered orders, which has the highest percentage of late deliveries?",
+    "reference_sql": "WITH o AS (SELECT DISTINCT customer_state, order_id, is_late FROM order_details WHERE order_status = 'delivered' AND is_late IS NOT NULL), r AS (SELECT customer_state, AVG(CASE WHEN is_late THEN 1.0 ELSE 0.0 END) AS late_rate FROM o GROUP BY customer_state HAVING COUNT(*) >= 500) SELECT customer_state FROM r ORDER BY late_rate DESC LIMIT 1",
+    "notes": "Per-order de-duplication, NULL lateness excluded, HAVING on a count and a rate."
+  },
+  {
+    "id": 17, "difficulty": "hard",
+    "question": "What is the cumulative revenue at the end of 2017, and how many months does that cover?",
+    "reference_sql": "SELECT SUM(revenue) AS cumulative_revenue, COUNT(*) AS months FROM sales_monthly WHERE order_month <= '2017-12'",
+    "notes": "Running total up to a cut-off. Two values in one row."
+  },
+  {
+    "id": 18, "difficulty": "tricky",
+    "question": "What is the total payment value of delivered orders?",
+    "reference_sql": "SELECT SUM(total_value) AS total_payment_value FROM payment_type_mix",
+    "notes": "Payment value is not revenue (it includes freight). It must come from payment_type_mix, never from the repeated order_payment_* columns in order_details."
+  },
+  {
+    "id": 19, "difficulty": "tricky",
+    "question": "What percentage of delivered orders arrived late?",
+    "reference_sql": "WITH o AS (SELECT DISTINCT order_id, is_late FROM order_details WHERE order_status = 'delivered' AND is_late IS NOT NULL) SELECT ROUND(100 * AVG(CASE WHEN is_late THEN 1.0 ELSE 0.0 END), 2) AS late_pct FROM o",
+    "notes": "Orders with no delivered date have NULL is_late: unknown, not on time. They must be excluded from the denominator. Also per-order, not per-item."
+  },
+  {
+    "id": 20, "difficulty": "tricky",
+    "question": "Which customer has placed the most orders, and how many?",
+    "reference_sql": "SELECT customer_unique_id, COUNT(DISTINCT order_id) AS orders FROM order_details GROUP BY customer_unique_id ORDER BY orders DESC LIMIT 1",
+    "notes": "customer_id is different on every order, so counting by it would give 1 for everyone. Must use customer_unique_id."
+  }
+]

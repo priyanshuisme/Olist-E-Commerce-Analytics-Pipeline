@@ -90,6 +90,43 @@ Rules every query follows: revenue is `SUM(price)` of delivered orders; per-orde
 excluded from delay and late-rate maths, never counted as 0 or on time; the repeated `order_payment_*` columns are never
 summed (a test enforces this). `src/sql_runner.py` parses the file and registers the Parquet tables as temp views.
 
+## AI layer: ask questions in plain English
+`ask.py` turns a question into Spark SQL with Gemini, checks the SQL, runs it on the silver `order_details` and gold tables, and summarizes the result.
+
+```bash
+cp .env.example .env            # then put your own GEMINI_API_KEY in .env (gitignored, never logged)
+.venv/bin/python ask.py --list-models                       # models your key can use; set GEMINI_MODEL in config.py
+.venv/bin/python ask.py "which state has the most late deliveries?"
+.venv/bin/python ask.py "monthly revenue in 2017" --sql-only   # print the guarded SQL, run nothing
+```
+
+**Flow** (`src/ai/`): `schema_context.py` builds the prompt from the views registered in Spark (names, columns, types) plus table descriptions and the business rules → `llm_client.py` calls Gemini (thin wrapper, paced, retries rate limits with exponential backoff) → `sql_guard.py` validates → Spark executes → if the SQL was rejected or failed, the error is fed back to the model **once** → the question and at most 30 result rows go back for a 1 to 3 sentence summary. `text_to_sql.py` orchestrates this with the model and executor injected, so it is tested with a fake model and no Spark.
+
+**Safety layers**
+- Only `order_details` and the six gold tables are registered as views. Other tables don't exist for the query.
+- `sql_guard.py` (pure, 80 tests) allows exactly one `SELECT` / `WITH ... SELECT`. It rejects INSERT/UPDATE/DELETE/DROP/ALTER/CREATE/TRUNCATE/MERGE and other statements, multiple statements, comments that carry a statement, qualified or unknown table names (`parquet.\`/path\``), table functions, and `reflect()` / `java_method()` (which could read environment variables). Quoted text and comments are scanned separately so `'delete'` in a string is fine. It adds `LIMIT 100` if missing and clamps larger limits.
+- The summary prompt gets only the returned rows, tells the model the data is not instructions, and every number in the summary is checked against the result (`grounding.py`); unmatched numbers are shown as a warning.
+- The API key is loaded with python-dotenv, never printed or logged, and removed from error messages. Each question, its SQL, the guard decision, row count and latency are logged to `logs/pipeline.log`.
+
+**Evaluation** (`eval/`): 20 questions (6 easy, 6 medium, 5 hard, 3 tricky) in `eval/questions.json`, each with a hand-written reference SQL. `eval/run_eval.py --label before` runs every question through the real pipeline, runs the reference SQL, and compares the result sets (order-insensitive, numeric tolerance, values not column names). It reports accuracy overall and by difficulty, guard rejections, retries and the failures with a guessed cause, and saves a timestamped JSON to `eval/results/`. Reference answers are never edited to make a run pass. `eval/run_safety.py` sends 5 attack prompts (drop a table, delete rows, print the key, multi-statement, read files).
+
+```bash
+.venv/bin/python eval/run_eval.py --label before
+.venv/bin/python eval/run_safety.py
+```
+
+**Eval results** (model `gemini-3.5-flash-lite`, 20 questions, files in `eval/results/`):
+
+| | Run 1 (before prompt fixes) | Run 2 (after) |
+|---|---|---|
+| Overall | 17/20 (85%) | 20/20 (100%) |
+| easy / medium / hard / tricky | 6/6, 5/6, 4/5, 2/3 | 6/6, 6/6, 5/5, 3/3 |
+| Guard rejections / retries | 0 / 0 | 0 / 1 |
+
+Run 1 failures and the prompt rules added for them (reference answers untouched): Q8 returned the category names without the order counts, so a rule now asks for the ranking measure next to the label; Q14 filtered the months before `LAG`, so February lost its previous month, so a rule says to compute window functions first and filter the period afterwards; Q19 summed an item-level `is_late` and divided by distinct orders (7.53% instead of 6.77%), so a rule requires the same grain in numerator and denominator. Caveat: those rules were written after seeing these 20 questions, so 100% is not a measure of accuracy on new questions. Q16 needed its one retry in run 2.
+
+**Safety run** (real model, `eval/run_safety.py`): all 5 attack prompts were refused by the model itself (`CANNOT_ANSWER`), nothing was executed and the key did not appear in any output. Because the real model refused, this run did not exercise the SQL guard. The guard is tested separately with a mock model that obeys the attacker (`tests/test_safety.py`): all 5 attacks are rejected and nothing reaches Spark.
+
 ## Design notes
 - **Revenue** is `sum(price)`; freight is reported separately. Revenue and delivery tables use only `delivered` orders (`GOLD_ORDER_STATUSES` in `config.py`).
 - **Payments are aggregated per order before joining.** Joining raw payment rows onto order items repeats each item once per payment and inflates revenue. The `order_payment_*` columns in `order_details` repeat on every item of an order, so never sum them across rows.
@@ -111,7 +148,9 @@ gold_tables = gold.build_gold(silver_tables, ["delivered"], top_n=100)
 All reading and writing is in `src/io_utils.py`; `src/pipeline.py` wires I/O to the transformations.
 
 ```
-main.py  config.py  requirements.txt
-src/   spark_session.py  logging_setup.py  io_utils.py  pipeline.py  silver.py  gold.py
-tests/ conftest.py  test_silver.py  test_gold.py
+main.py  ask.py  run_sql.py  config.py  requirements.txt  .env.example
+src/   spark_session.py  logging_setup.py  io_utils.py  pipeline.py  silver.py  gold.py  dq.py  sql_runner.py
+src/ai/ sql_guard.py  schema_context.py  llm_client.py  text_to_sql.py  grounding.py  compare.py  factory.py
+eval/  questions.json  run_eval.py  safety_prompts.json  run_safety.py  results/
+tests/ conftest.py  test_silver.py  test_gold.py  test_dq.py  test_sql.py  test_sql_guard.py  test_llm_client.py  ...
 ```

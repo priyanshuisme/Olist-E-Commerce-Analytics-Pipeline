@@ -1,0 +1,1043 @@
+{
+  "label": "before",
+  "timestamp": "20261210_163300",
+  "model": "gemini-3.5-flash-lite",
+  "prompt_fingerprint": "a3b6db2332",
+  "summary": {
+    "overall": {
+      "correct": 17,
+      "total": 20,
+      "accuracy": 0.85
+    },
+    "by_difficulty": {
+      "easy": {
+        "correct": 6,
+        "total": 6,
+        "accuracy": 1.0
+      },
+      "medium": {
+        "correct": 5,
+        "total": 6,
+        "accuracy": 0.833
+      },
+      "hard": {
+        "correct": 4,
+        "total": 5,
+        "accuracy": 0.8
+      },
+      "tricky": {
+        "correct": 2,
+        "total": 3,
+        "accuracy": 0.667
+      }
+    },
+    "guard_rejections": 0,
+    "questions_with_a_guard_rejection": 0,
+    "retries_used": 0,
+    "status_counts": {
+      "ok": 20
+    }
+  },
+  "results": [
+    {
+      "id": 1,
+      "difficulty": "easy",
+      "question": "What is the total revenue from delivered orders?",
+      "correct": true,
+      "status": "ok",
+      "retried": false,
+      "guard_rejections": 0,
+      "attempts": 1,
+      "latency_s": 6.52,
+      "error": null,
+      "generated_sql": "SELECT SUM(revenue) FROM sales_monthly\nLIMIT 100",
+      "all_generated_sql": [
+        "SELECT SUM(revenue) FROM sales_monthly"
+      ],
+      "reference_sql": "SELECT SUM(price) AS total_revenue FROM order_details WHERE order_status = 'delivered'",
+      "expected": {
+        "columns": [
+          "total_revenue"
+        ],
+        "rows": [
+          [
+            "13221498.11"
+          ]
+        ],
+        "row_count": 1
+      },
+      "actual": {
+        "columns": [
+          "sum(revenue)"
+        ],
+        "rows": [
+          [
+            "13221498.11"
+          ]
+        ],
+        "row_count": 1
+      },
+      "compare_reason": "match",
+      "failure_reason": null
+    },
+    {
+      "id": 2,
+      "difficulty": "easy",
+      "question": "How many delivered orders are there?",
+      "correct": true,
+      "status": "ok",
+      "retried": false,
+      "guard_rejections": 0,
+      "attempts": 1,
+      "latency_s": 4.87,
+      "error": null,
+      "generated_sql": "SELECT SUM(orders) FROM sales_monthly\nLIMIT 100",
+      "all_generated_sql": [
+        "SELECT SUM(orders) FROM sales_monthly"
+      ],
+      "reference_sql": "SELECT COUNT(DISTINCT order_id) AS delivered_orders FROM order_details WHERE order_status = 'delivered'",
+      "expected": {
+        "columns": [
+          "delivered_orders"
+        ],
+        "rows": [
+          [
+            "96478"
+          ]
+        ],
+        "row_count": 1
+      },
+      "actual": {
+        "columns": [
+          "sum(orders)"
+        ],
+        "rows": [
+          [
+            "96478"
+          ]
+        ],
+        "row_count": 1
+      },
+      "compare_reason": "match",
+      "failure_reason": null
+    },
+    {
+      "id": 3,
+      "difficulty": "easy",
+      "question": "How many unique customers have placed an order?",
+      "correct": true,
+      "status": "ok",
+      "retried": false,
+      "guard_rejections": 0,
+      "attempts": 1,
+      "latency_s": 5.81,
+      "error": null,
+      "generated_sql": "SELECT COUNT(DISTINCT customer_unique_id) FROM order_details\nLIMIT 100",
+      "all_generated_sql": [
+        "SELECT COUNT(DISTINCT customer_unique_id) FROM order_details"
+      ],
+      "reference_sql": "SELECT COUNT(DISTINCT customer_unique_id) AS customers FROM order_details",
+      "expected": {
+        "columns": [
+          "customers"
+        ],
+        "rows": [
+          [
+            "95420"
+          ]
+        ],
+        "row_count": 1
+      },
+      "actual": {
+        "columns": [
+          "count(DISTINCT customer_unique_id)"
+        ],
+        "rows": [
+          [
+            "95420"
+          ]
+        ],
+        "row_count": 1
+      },
+      "compare_reason": "match",
+      "failure_reason": null
+    },
+    {
+      "id": 4,
+      "difficulty": "easy",
+      "question": "Which product category has the highest revenue?",
+      "correct": true,
+      "status": "ok",
+      "retried": false,
+      "guard_rejections": 0,
+      "attempts": 1,
+      "latency_s": 2.41,
+      "error": null,
+      "generated_sql": "SELECT product_category_name_english FROM order_details WHERE order_status = 'delivered' GROUP BY product_category_name_english ORDER BY SUM(price) DESC LIMIT 1",
+      "all_generated_sql": [
+        "SELECT product_category_name_english FROM order_details WHERE order_status = 'delivered' GROUP BY product_category_name_english ORDER BY SUM(price) DESC LIMIT 1"
+      ],
+      "reference_sql": "SELECT product_category_name_english AS category FROM order_details WHERE order_status = 'delivered' GROUP BY product_category_name_english ORDER BY SUM(price) DESC LIMIT 1",
+      "expected": {
+        "columns": [
+          "category"
+        ],
+        "rows": [
+          [
+            "health_beauty"
+          ]
+        ],
+        "row_count": 1
+      },
+      "actual": {
+        "columns": [
+          "product_category_name_english"
+        ],
+        "rows": [
+          [
+            "health_beauty"
+          ]
+        ],
+        "row_count": 1
+      },
+      "compare_reason": "match",
+      "failure_reason": null
+    },
+    {
+      "id": 5,
+      "difficulty": "easy",
+      "question": "What is the average order value for delivered orders?",
+      "correct": true,
+      "status": "ok",
+      "retried": false,
+      "guard_rejections": 0,
+      "attempts": 1,
+      "latency_s": 3.62,
+      "error": null,
+      "generated_sql": "SELECT SUM(price) / COUNT(DISTINCT order_id) FROM order_details WHERE order_status = 'delivered'\nLIMIT 100",
+      "all_generated_sql": [
+        "SELECT SUM(price) / COUNT(DISTINCT order_id) FROM order_details WHERE order_status = 'delivered'"
+      ],
+      "reference_sql": "SELECT SUM(price) / COUNT(DISTINCT order_id) AS avg_order_value FROM order_details WHERE order_status = 'delivered'",
+      "expected": {
+        "columns": [
+          "avg_order_value"
+        ],
+        "rows": [
+          [
+            "137.04158575011919815917"
+          ]
+        ],
+        "row_count": 1
+      },
+      "actual": {
+        "columns": [
+          "(sum(price) / count(DISTINCT order_id))"
+        ],
+        "rows": [
+          [
+            "137.04158575011919815917"
+          ]
+        ],
+        "row_count": 1
+      },
+      "compare_reason": "match",
+      "failure_reason": null
+    },
+    {
+      "id": 6,
+      "difficulty": "easy",
+      "question": "What was the revenue in November 2017?",
+      "correct": true,
+      "status": "ok",
+      "retried": false,
+      "guard_rejections": 0,
+      "attempts": 1,
+      "latency_s": 1.22,
+      "error": null,
+      "generated_sql": "SELECT revenue FROM sales_monthly WHERE order_month = '2017-11'\nLIMIT 100",
+      "all_generated_sql": [
+        "SELECT revenue FROM sales_monthly WHERE order_month = '2017-11'"
+      ],
+      "reference_sql": "SELECT revenue FROM sales_monthly WHERE order_month = '2017-11'",
+      "expected": {
+        "columns": [
+          "revenue"
+        ],
+        "rows": [
+          [
+            "987765.37"
+          ]
+        ],
+        "row_count": 1
+      },
+      "actual": {
+        "columns": [
+          "revenue"
+        ],
+        "rows": [
+          [
+            "987765.37"
+          ]
+        ],
+        "row_count": 1
+      },
+      "compare_reason": "match",
+      "failure_reason": null
+    },
+    {
+      "id": 7,
+      "difficulty": "medium",
+      "question": "Show the top 5 customer states by revenue.",
+      "correct": true,
+      "status": "ok",
+      "retried": false,
+      "guard_rejections": 0,
+      "attempts": 1,
+      "latency_s": 10.64,
+      "error": null,
+      "generated_sql": "SELECT customer_state, SUM(price) AS revenue FROM order_details WHERE order_status = 'delivered' GROUP BY customer_state ORDER BY revenue DESC LIMIT 5",
+      "all_generated_sql": [
+        "SELECT customer_state, SUM(price) AS revenue FROM order_details WHERE order_status = 'delivered' GROUP BY customer_state ORDER BY revenue DESC LIMIT 5"
+      ],
+      "reference_sql": "SELECT customer_state, SUM(price) AS revenue FROM order_details WHERE order_status = 'delivered' GROUP BY customer_state ORDER BY revenue DESC LIMIT 5",
+      "expected": {
+        "columns": [
+          "customer_state",
+          "revenue"
+        ],
+        "rows": [
+          [
+            "SP",
+            "5067633.16"
+          ],
+          [
+            "RJ",
+            "1759651.13"
+          ],
+          [
+            "MG",
+            "1552481.83"
+          ],
+          [
+            "RS",
+            "728897.47"
+          ],
+          [
+            "PR",
+            "666063.51"
+          ]
+        ],
+        "row_count": 5
+      },
+      "actual": {
+        "columns": [
+          "customer_state",
+          "revenue"
+        ],
+        "rows": [
+          [
+            "SP",
+            "5067633.16"
+          ],
+          [
+            "RJ",
+            "1759651.13"
+          ],
+          [
+            "MG",
+            "1552481.83"
+          ],
+          [
+            "RS",
+            "728897.47"
+          ],
+          [
+            "PR",
+            "666063.51"
+          ]
+        ],
+        "row_count": 5
+      },
+      "compare_reason": "match",
+      "failure_reason": null
+    },
+    {
+      "id": 8,
+      "difficulty": "medium",
+      "question": "Which 5 product categories have the most delivered orders?",
+      "correct": false,
+      "status": "ok",
+      "retried": false,
+      "guard_rejections": 0,
+      "attempts": 1,
+      "latency_s": 2.84,
+      "error": null,
+      "generated_sql": "SELECT product_category_name_english FROM (SELECT product_category_name_english, COUNT(DISTINCT order_id) AS delivered_orders FROM order_details WHERE order_status = 'delivered' GROUP BY product_category_name_english ORDER BY delivered_orders DESC LIMIT 5) t\nLIMIT 100",
+      "all_generated_sql": [
+        "SELECT product_category_name_english FROM (SELECT product_category_name_english, COUNT(DISTINCT order_id) AS delivered_orders FROM order_details WHERE order_status = 'delivered' GROUP BY product_category_name_english ORDER BY delivered_orders DESC LIMIT 5) t"
+      ],
+      "reference_sql": "SELECT product_category_name_english AS category, COUNT(DISTINCT order_id) AS delivered_orders FROM order_details WHERE order_status = 'delivered' GROUP BY product_category_name_english ORDER BY delivered_orders DESC LIMIT 5",
+      "expected": {
+        "columns": [
+          "category",
+          "delivered_orders"
+        ],
+        "rows": [
+          [
+            "bed_bath_table",
+            "9272"
+          ],
+          [
+            "health_beauty",
+            "8647"
+          ],
+          [
+            "sports_leisure",
+            "7530"
+          ],
+          [
+            "computers_accessories",
+            "6530"
+          ],
+          [
+            "furniture_decor",
+            "6307"
+          ]
+        ],
+        "row_count": 5
+      },
+      "actual": {
+        "columns": [
+          "product_category_name_english"
+        ],
+        "rows": [
+          [
+            "bed_bath_table"
+          ],
+          [
+            "health_beauty"
+          ],
+          [
+            "sports_leisure"
+          ],
+          [
+            "computers_accessories"
+          ],
+          [
+            "furniture_decor"
+          ]
+        ],
+        "row_count": 5
+      },
+      "compare_reason": "fewer columns than expected: expected 2, got 1",
+      "failure_reason": "different values: a metric or definition differs from the reference"
+    },
+    {
+      "id": 9,
+      "difficulty": "medium",
+      "question": "What percentage of payments, by number of payments, use a credit card?",
+      "correct": true,
+      "status": "ok",
+      "retried": false,
+      "guard_rejections": 0,
+      "attempts": 1,
+      "latency_s": 1.51,
+      "error": null,
+      "generated_sql": "SELECT pct_of_payments FROM payment_type_mix WHERE payment_type = 'credit_card'\nLIMIT 100",
+      "all_generated_sql": [
+        "SELECT pct_of_payments FROM payment_type_mix WHERE payment_type = 'credit_card'"
+      ],
+      "reference_sql": "SELECT pct_of_payments FROM payment_type_mix WHERE payment_type = 'credit_card'",
+      "expected": {
+        "columns": [
+          "pct_of_payments"
+        ],
+        "rows": [
+          [
+            "74.03"
+          ]
+        ],
+        "row_count": 1
+      },
+      "actual": {
+        "columns": [
+          "pct_of_payments"
+        ],
+        "rows": [
+          [
+            "74.03"
+          ]
+        ],
+        "row_count": 1
+      },
+      "compare_reason": "match",
+      "failure_reason": null
+    },
+    {
+      "id": 10,
+      "difficulty": "medium",
+      "question": "How many orders were delivered late?",
+      "correct": true,
+      "status": "ok",
+      "retried": false,
+      "guard_rejections": 0,
+      "attempts": 1,
+      "latency_s": 3.89,
+      "error": null,
+      "generated_sql": "SELECT COUNT(DISTINCT order_id) AS late_orders FROM order_details WHERE order_status = 'delivered' AND is_late = true\nLIMIT 100",
+      "all_generated_sql": [
+        "SELECT COUNT(DISTINCT order_id) AS late_orders FROM order_details WHERE order_status = 'delivered' AND is_late = true"
+      ],
+      "reference_sql": "SELECT COUNT(DISTINCT order_id) AS late_orders FROM order_details WHERE order_status = 'delivered' AND is_late",
+      "expected": {
+        "columns": [
+          "late_orders"
+        ],
+        "rows": [
+          [
+            "6534"
+          ]
+        ],
+        "row_count": 1
+      },
+      "actual": {
+        "columns": [
+          "late_orders"
+        ],
+        "rows": [
+          [
+            "6534"
+          ]
+        ],
+        "row_count": 1
+      },
+      "compare_reason": "match",
+      "failure_reason": null
+    },
+    {
+      "id": 11,
+      "difficulty": "medium",
+      "question": "Show monthly revenue for 2018.",
+      "correct": true,
+      "status": "ok",
+      "retried": false,
+      "guard_rejections": 0,
+      "attempts": 1,
+      "latency_s": 3.67,
+      "error": null,
+      "generated_sql": "SELECT order_month, revenue FROM sales_monthly WHERE order_month LIKE '2018-%' ORDER BY order_month\nLIMIT 100",
+      "all_generated_sql": [
+        "SELECT order_month, revenue FROM sales_monthly WHERE order_month LIKE '2018-%' ORDER BY order_month"
+      ],
+      "reference_sql": "SELECT order_month, revenue FROM sales_monthly WHERE order_month LIKE '2018-%'",
+      "expected": {
+        "columns": [
+          "order_month",
+          "revenue"
+        ],
+        "rows": [
+          [
+            "2018-01",
+            "924645.00"
+          ],
+          [
+            "2018-02",
+            "826437.13"
+          ],
+          [
+            "2018-03",
+            "953356.25"
+          ],
+          [
+            "2018-04",
+            "973534.09"
+          ],
+          [
+            "2018-05",
+            "977544.69"
+          ]
+        ],
+        "row_count": 8
+      },
+      "actual": {
+        "columns": [
+          "order_month",
+          "revenue"
+        ],
+        "rows": [
+          [
+            "2018-01",
+            "924645.00"
+          ],
+          [
+            "2018-02",
+            "826437.13"
+          ],
+          [
+            "2018-03",
+            "953356.25"
+          ],
+          [
+            "2018-04",
+            "973534.09"
+          ],
+          [
+            "2018-05",
+            "977544.69"
+          ]
+        ],
+        "row_count": 8
+      },
+      "compare_reason": "match",
+      "failure_reason": null
+    },
+    {
+      "id": 12,
+      "difficulty": "medium",
+      "question": "Who are the top 3 sellers by revenue, with their revenue and number of orders?",
+      "correct": true,
+      "status": "ok",
+      "retried": false,
+      "guard_rejections": 0,
+      "attempts": 1,
+      "latency_s": 2.96,
+      "error": null,
+      "generated_sql": "SELECT seller_id, revenue, orders FROM top_sellers ORDER BY rank ASC LIMIT 3",
+      "all_generated_sql": [
+        "SELECT seller_id, revenue, orders FROM top_sellers ORDER BY rank ASC LIMIT 3"
+      ],
+      "reference_sql": "SELECT seller_id, revenue, orders FROM top_sellers WHERE rank <= 3",
+      "expected": {
+        "columns": [
+          "seller_id",
+          "revenue",
+          "orders"
+        ],
+        "rows": [
+          [
+            "4869f7a5dfa277a7dca6462dcf3b52b2",
+            "226987.93",
+            "1124"
+          ],
+          [
+            "53243585a1d6dc2643021fd1853d8905",
+            "217940.44",
+            "348"
+          ],
+          [
+            "4a3ca9315b744ce9f8e9374361493884",
+            "196882.12",
+            "1772"
+          ]
+        ],
+        "row_count": 3
+      },
+      "actual": {
+        "columns": [
+          "seller_id",
+          "revenue",
+          "orders"
+        ],
+        "rows": [
+          [
+            "4869f7a5dfa277a7dca6462dcf3b52b2",
+            "226987.93",
+            "1124"
+          ],
+          [
+            "53243585a1d6dc2643021fd1853d8905",
+            "217940.44",
+            "348"
+          ],
+          [
+            "4a3ca9315b744ce9f8e9374361493884",
+            "196882.12",
+            "1772"
+          ]
+        ],
+        "row_count": 3
+      },
+      "compare_reason": "match",
+      "failure_reason": null
+    },
+    {
+      "id": 13,
+      "difficulty": "hard",
+      "question": "For each customer state, which product category has the highest revenue?",
+      "correct": true,
+      "status": "ok",
+      "retried": false,
+      "guard_rejections": 0,
+      "attempts": 1,
+      "latency_s": 6.14,
+      "error": null,
+      "generated_sql": "WITH state_category_revenue AS (\n  SELECT \n    customer_state,\n    product_category_name_english,\n    SUM(price) AS revenue\n  FROM order_details\n  WHERE order_status = 'delivered' AND product_category_name_english IS NOT NULL\n  GROUP BY customer_state, product_category_name_english\n),\nranked_categories AS (\n  SELECT \n    customer_state,\n    product_category_name_english,\n    revenue,\n    ROW_NUMBER() OVER (PARTITION BY customer_state ORDER BY revenue DESC, product_category_name_english ASC) as rn\n  FROM state_category_revenue\n)\nSELECT \n  customer_state,\n  product_category_name_english,\n  revenue\nFROM ranked_categories\nWHERE rn = 1\nORDER BY customer_state\nLIMIT 100",
+      "all_generated_sql": [
+        "WITH state_category_revenue AS (\n  SELECT \n    customer_state,\n    product_category_name_english,\n    SUM(price) AS revenue\n  FROM order_details\n  WHERE order_status = 'delivered' AND product_category_name_english IS NOT NULL\n  GROUP BY customer_state, product_category_name_english\n),\nranked_categories AS (\n  SELECT \n    customer_state,\n    product_category_name_english,\n    revenue,\n    ROW_NUMBER() OVER (PARTITION BY customer_state ORDER BY revenue DESC, product_category_name_english ASC) as rn\n  FROM state_category_revenue\n)\nSELECT \n  customer_state,\n  product_category_name_english,\n  revenue\nFROM ranked_categories\nWHERE rn = 1\nORDER BY customer_state"
+      ],
+      "reference_sql": "SELECT customer_state, category FROM (SELECT customer_state, product_category_name_english AS category, ROW_NUMBER() OVER (PARTITION BY customer_state ORDER BY SUM(price) DESC, product_category_name_english) AS rn FROM order_details WHERE order_status = 'delivered' GROUP BY customer_state, product_category_name_english) WHERE rn = 1",
+      "expected": {
+        "columns": [
+          "customer_state",
+          "category"
+        ],
+        "rows": [
+          [
+            "AC",
+            "sports_leisure"
+          ],
+          [
+            "AL",
+            "health_beauty"
+          ],
+          [
+            "AM",
+            "health_beauty"
+          ],
+          [
+            "AP",
+            "computers_accessories"
+          ],
+          [
+            "BA",
+            "health_beauty"
+          ]
+        ],
+        "row_count": 27
+      },
+      "actual": {
+        "columns": [
+          "customer_state",
+          "product_category_name_english",
+          "revenue"
+        ],
+        "rows": [
+          [
+            "AC",
+            "sports_leisure",
+            "1677.46"
+          ],
+          [
+            "AL",
+            "health_beauty",
+            "12681.26"
+          ],
+          [
+            "AM",
+            "health_beauty",
+            "2776.03"
+          ],
+          [
+            "AP",
+            "computers_accessories",
+            "2050.03"
+          ],
+          [
+            "BA",
+            "health_beauty",
+            "49955.12"
+          ]
+        ],
+        "row_count": 27
+      },
+      "compare_reason": "match",
+      "failure_reason": null
+    },
+    {
+      "id": 14,
+      "difficulty": "hard",
+      "question": "Which month between February 2017 and December 2017 had the highest month-over-month revenue growth percentage?",
+      "correct": false,
+      "status": "ok",
+      "retried": false,
+      "guard_rejections": 0,
+      "attempts": 1,
+      "latency_s": 3.63,
+      "error": null,
+      "generated_sql": "WITH monthly_rev AS (\n  SELECT order_month, revenue\n  FROM sales_monthly\n  WHERE order_month BETWEEN '2017-02' AND '2017-12'\n),\nwith_lag AS (\n  SELECT \n    order_month,\n    revenue,\n    LAG(revenue) OVER (ORDER BY order_month) AS prev_revenue\n  FROM monthly_rev\n)\nSELECT order_month\nFROM with_lag\nWHERE prev_revenue IS NOT NULL AND prev_revenue > 0\nORDER BY (revenue - prev_revenue) / prev_revenue DESC\nLIMIT 1",
+      "all_generated_sql": [
+        "WITH monthly_rev AS (\n  SELECT order_month, revenue\n  FROM sales_monthly\n  WHERE order_month BETWEEN '2017-02' AND '2017-12'\n),\nwith_lag AS (\n  SELECT \n    order_month,\n    revenue,\n    LAG(revenue) OVER (ORDER BY order_month) AS prev_revenue\n  FROM monthly_rev\n)\nSELECT order_month\nFROM with_lag\nWHERE prev_revenue IS NOT NULL AND prev_revenue > 0\nORDER BY (revenue - prev_revenue) / prev_revenue DESC\nLIMIT 1"
+      ],
+      "reference_sql": "WITH g AS (SELECT order_month, revenue, LAG(revenue) OVER (ORDER BY order_month) AS prev_revenue FROM sales_monthly) SELECT order_month FROM g WHERE order_month BETWEEN '2017-02' AND '2017-12' ORDER BY (revenue - prev_revenue) / prev_revenue DESC LIMIT 1",
+      "expected": {
+        "columns": [
+          "order_month"
+        ],
+        "rows": [
+          [
+            "2017-02"
+          ]
+        ],
+        "row_count": 1
+      },
+      "actual": {
+        "columns": [
+          "order_month"
+        ],
+        "rows": [
+          [
+            "2017-03"
+          ]
+        ],
+        "row_count": 1
+      },
+      "compare_reason": "values of expected column 1 (order_month) not found in any returned column",
+      "failure_reason": "different values: a metric or definition differs from the reference"
+    },
+    {
+      "id": 15,
+      "difficulty": "hard",
+      "question": "What is the 3-month moving average of monthly revenue for June 2018?",
+      "correct": true,
+      "status": "ok",
+      "retried": false,
+      "guard_rejections": 0,
+      "attempts": 1,
+      "latency_s": 1.48,
+      "error": null,
+      "generated_sql": "WITH monthly_rev AS (\n  SELECT order_month, revenue\n  FROM sales_monthly\n),\nranked_rev AS (\n  SELECT \n    order_month,\n    revenue,\n    AVG(revenue) OVER (\n      ORDER BY order_month \n      ROWS BETWEEN 2 PRECEDING AND CURRENT ROW\n    ) AS moving_avg_revenue\n  FROM monthly_rev\n)\nSELECT moving_avg_revenue\nFROM ranked_rev\nWHERE order_month = '2018-06'\nLIMIT 100",
+      "all_generated_sql": [
+        "WITH monthly_rev AS (\n  SELECT order_month, revenue\n  FROM sales_monthly\n),\nranked_rev AS (\n  SELECT \n    order_month,\n    revenue,\n    AVG(revenue) OVER (\n      ORDER BY order_month \n      ROWS BETWEEN 2 PRECEDING AND CURRENT ROW\n    ) AS moving_avg_revenue\n  FROM monthly_rev\n)\nSELECT moving_avg_revenue\nFROM ranked_rev\nWHERE order_month = '2018-06'"
+      ],
+      "reference_sql": "WITH m AS (SELECT order_month, AVG(revenue) OVER (ORDER BY order_month ROWS BETWEEN 2 PRECEDING AND CURRENT ROW) AS moving_avg FROM sales_monthly) SELECT moving_avg FROM m WHERE order_month = '2018-06'",
+      "expected": {
+        "columns": [
+          "moving_avg"
+        ],
+        "rows": [
+          [
+            "935718.880000"
+          ]
+        ],
+        "row_count": 1
+      },
+      "actual": {
+        "columns": [
+          "moving_avg_revenue"
+        ],
+        "rows": [
+          [
+            "935718.880000"
+          ]
+        ],
+        "row_count": 1
+      },
+      "compare_reason": "match",
+      "failure_reason": null
+    },
+    {
+      "id": 16,
+      "difficulty": "hard",
+      "question": "Among customer states with at least 500 delivered orders, which has the highest percentage of late deliveries?",
+      "correct": true,
+      "status": "ok",
+      "retried": false,
+      "guard_rejections": 0,
+      "attempts": 1,
+      "latency_s": 6.23,
+      "error": null,
+      "generated_sql": "SELECT customer_state\nFROM (\n  SELECT customer_state,\n         SUM(orders) AS total_orders,\n         SUM(orders * pct_late) / SUM(orders) AS weighted_pct_late\n  FROM delivery_delay_by_category_state\n  WHERE customer_state IS NOT NULL\n  GROUP BY customer_state\n  HAVING SUM(orders) >= 500\n) t\nORDER BY weighted_pct_late DESC\nLIMIT 1",
+      "all_generated_sql": [
+        "SELECT customer_state\nFROM (\n  SELECT customer_state,\n         SUM(orders) AS total_orders,\n         SUM(orders * pct_late) / SUM(orders) AS weighted_pct_late\n  FROM delivery_delay_by_category_state\n  WHERE customer_state IS NOT NULL\n  GROUP BY customer_state\n  HAVING SUM(orders) >= 500\n) t\nORDER BY weighted_pct_late DESC\nLIMIT 1"
+      ],
+      "reference_sql": "WITH o AS (SELECT DISTINCT customer_state, order_id, is_late FROM order_details WHERE order_status = 'delivered' AND is_late IS NOT NULL), r AS (SELECT customer_state, AVG(CASE WHEN is_late THEN 1.0 ELSE 0.0 END) AS late_rate FROM o GROUP BY customer_state HAVING COUNT(*) >= 500) SELECT customer_state FROM r ORDER BY late_rate DESC LIMIT 1",
+      "expected": {
+        "columns": [
+          "customer_state"
+        ],
+        "rows": [
+          [
+            "MA"
+          ]
+        ],
+        "row_count": 1
+      },
+      "actual": {
+        "columns": [
+          "customer_state"
+        ],
+        "rows": [
+          [
+            "MA"
+          ]
+        ],
+        "row_count": 1
+      },
+      "compare_reason": "match",
+      "failure_reason": null
+    },
+    {
+      "id": 17,
+      "difficulty": "hard",
+      "question": "What is the cumulative revenue at the end of 2017, and how many months does that cover?",
+      "correct": true,
+      "status": "ok",
+      "retried": false,
+      "guard_rejections": 0,
+      "attempts": 1,
+      "latency_s": 1.47,
+      "error": null,
+      "generated_sql": "SELECT SUM(revenue) AS cumulative_revenue, COUNT(order_month) AS months_covered FROM sales_monthly WHERE order_month <= '2017-12'\nLIMIT 100",
+      "all_generated_sql": [
+        "SELECT SUM(revenue) AS cumulative_revenue, COUNT(order_month) AS months_covered FROM sales_monthly WHERE order_month <= '2017-12'"
+      ],
+      "reference_sql": "SELECT SUM(revenue) AS cumulative_revenue, COUNT(*) AS months FROM sales_monthly WHERE order_month <= '2017-12'",
+      "expected": {
+        "columns": [
+          "cumulative_revenue",
+          "months"
+        ],
+        "rows": [
+          [
+            "6003372.99",
+            "15"
+          ]
+        ],
+        "row_count": 1
+      },
+      "actual": {
+        "columns": [
+          "cumulative_revenue",
+          "months_covered"
+        ],
+        "rows": [
+          [
+            "6003372.99",
+            "15"
+          ]
+        ],
+        "row_count": 1
+      },
+      "compare_reason": "match",
+      "failure_reason": null
+    },
+    {
+      "id": 18,
+      "difficulty": "tricky",
+      "question": "What is the total payment value of delivered orders?",
+      "correct": true,
+      "status": "ok",
+      "retried": false,
+      "guard_rejections": 0,
+      "attempts": 1,
+      "latency_s": 3.85,
+      "error": null,
+      "generated_sql": "SELECT SUM(total_value) FROM payment_type_mix\nLIMIT 100",
+      "all_generated_sql": [
+        "SELECT SUM(total_value) FROM payment_type_mix"
+      ],
+      "reference_sql": "SELECT SUM(total_value) AS total_payment_value FROM payment_type_mix",
+      "expected": {
+        "columns": [
+          "total_payment_value"
+        ],
+        "rows": [
+          [
+            "15422461.77"
+          ]
+        ],
+        "row_count": 1
+      },
+      "actual": {
+        "columns": [
+          "sum(total_value)"
+        ],
+        "rows": [
+          [
+            "15422461.77"
+          ]
+        ],
+        "row_count": 1
+      },
+      "compare_reason": "match",
+      "failure_reason": null
+    },
+    {
+      "id": 19,
+      "difficulty": "tricky",
+      "question": "What percentage of delivered orders arrived late?",
+      "correct": false,
+      "status": "ok",
+      "retried": false,
+      "guard_rejections": 0,
+      "attempts": 1,
+      "latency_s": 4.27,
+      "error": null,
+      "generated_sql": "SELECT (SUM(CAST(is_late AS INT)) * 100.0) / COUNT(DISTINCT order_id) FROM order_details WHERE order_status = 'delivered' AND is_late IS NOT NULL\nLIMIT 100",
+      "all_generated_sql": [
+        "SELECT (SUM(CAST(is_late AS INT)) * 100.0) / COUNT(DISTINCT order_id) FROM order_details WHERE order_status = 'delivered' AND is_late IS NOT NULL"
+      ],
+      "reference_sql": "WITH o AS (SELECT DISTINCT order_id, is_late FROM order_details WHERE order_status = 'delivered' AND is_late IS NOT NULL) SELECT ROUND(100 * AVG(CASE WHEN is_late THEN 1.0 ELSE 0.0 END), 2) AS late_pct FROM o",
+      "expected": {
+        "columns": [
+          "late_pct"
+        ],
+        "rows": [
+          [
+            "6.77"
+          ]
+        ],
+        "row_count": 1
+      },
+      "actual": {
+        "columns": [
+          "((sum(CAST(is_late AS INT)) * 100.0) / count(DISTINCT order_id))"
+        ],
+        "rows": [
+          [
+            "7.52980201098787"
+          ]
+        ],
+        "row_count": 1
+      },
+      "compare_reason": "values of expected column 1 (late_pct) not found in any returned column",
+      "failure_reason": "different values: a metric or definition differs from the reference"
+    },
+    {
+      "id": 20,
+      "difficulty": "tricky",
+      "question": "Which customer has placed the most orders, and how many?",
+      "correct": true,
+      "status": "ok",
+      "retried": false,
+      "guard_rejections": 0,
+      "attempts": 1,
+      "latency_s": 2.64,
+      "error": null,
+      "generated_sql": "SELECT customer_unique_id, COUNT(DISTINCT order_id) AS orders FROM order_details GROUP BY customer_unique_id ORDER BY orders DESC LIMIT 1",
+      "all_generated_sql": [
+        "SELECT customer_unique_id, COUNT(DISTINCT order_id) AS orders FROM order_details GROUP BY customer_unique_id ORDER BY orders DESC LIMIT 1"
+      ],
+      "reference_sql": "SELECT customer_unique_id, COUNT(DISTINCT order_id) AS orders FROM order_details GROUP BY customer_unique_id ORDER BY orders DESC LIMIT 1",
+      "expected": {
+        "columns": [
+          "customer_unique_id",
+          "orders"
+        ],
+        "rows": [
+          [
+            "8d50f5eadf50201ccdcedfb9e2ac8455",
+            "16"
+          ]
+        ],
+        "row_count": 1
+      },
+      "actual": {
+        "columns": [
+          "customer_unique_id",
+          "orders"
+        ],
+        "rows": [
+          [
+            "8d50f5eadf50201ccdcedfb9e2ac8455",
+            "16"
+          ]
+        ],
+        "row_count": 1
+      },
+      "compare_reason": "match",
+      "failure_reason": null
+    }
+  ]
+}

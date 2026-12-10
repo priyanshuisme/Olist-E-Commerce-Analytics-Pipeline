@@ -46,6 +46,26 @@ SPARK_SESSION_TZ = "UTC"
 
 LOG_LEVEL = "INFO"
 
+# --- AI layer (natural-language questions over the gold tables) ---------------
+ENV_FILE = PROJECT_ROOT / ".env"  # holds GEMINI_API_KEY (gitignored, never logged)
+# Model name is a config value: override with the GEMINI_MODEL environment variable
+# or edit it here. Pick one from `python ask.py --list-models`.
+# gemini-2.5-flash-lite is listed but refuses new users (HTTP 404), so use the 3.5 lite model.
+GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-3.5-flash-lite")
+AI_MAX_ROWS = 100                 # LIMIT the SQL guard enforces on every query
+AI_SUMMARY_MAX_ROWS = 30          # result rows shown to the model for the summary
+AI_LLM_MAX_RETRIES = 5            # retries on rate limits / transient errors
+AI_LLM_BASE_DELAY_S = 2.0         # backoff: 2s, 4s, 8s, ... (plus jitter)
+AI_LLM_MIN_INTERVAL_S = 4.0       # pacing between calls (free tier is ~15 requests/minute)
+# Tables the AI may see and query: silver order_details plus the gold tables.
+AI_SILVER_TABLES = ["order_details"]
+AI_GOLD_TABLES = [
+    "sales_daily", "sales_monthly", "delivery_delay_by_category_state",
+    "top_customers", "top_sellers", "payment_type_mix",
+]
+EVAL_DIR = PROJECT_ROOT / "eval"
+EVAL_RESULTS_DIR = EVAL_DIR / "results"
+
 
 # --- Data quality ----------------------------------------------------------
 def _schema(spec: str) -> dict:
