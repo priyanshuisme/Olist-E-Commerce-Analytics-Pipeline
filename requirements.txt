@@ -20,6 +20,7 @@ pyasn1_modules==0.4.2
 pycparser==3.12
 pydantic==2.14.4
 pydantic_core==2.50.5
+pyflakes==4.1.0
 Pygments==2.21.0
 pyspark==3.5.10
 pytest==9.2.0

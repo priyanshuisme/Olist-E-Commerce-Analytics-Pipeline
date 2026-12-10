@@ -127,6 +127,19 @@ Run 1 failures and the prompt rules added for them (reference answers untouched)
 
 **Safety run** (real model, `eval/run_safety.py`): all 5 attack prompts were refused by the model itself (`CANNOT_ANSWER`), nothing was executed and the key did not appear in any output. Because the real model refused, this run did not exercise the SQL guard. The guard is tested separately with a mock model that obeys the attacker (`tests/test_safety.py`): all 5 attacks are rejected and nothing reaches Spark.
 
+## Databricks
+`databricks/olist_pipeline.py` is a generated, self-contained notebook (bronze, silver, gold, data quality and the SQL
+analysis, writing Delta tables) for Databricks Free Edition. The pipeline code in it is copied from `src/` by
+`databricks/build_notebook.py`, so rebuild it after changing `src/`, `config.py` or `sql/analysis.sql`:
+
+```bash
+.venv/bin/python databricks/build_notebook.py            # regenerate (add --check to test freshness)
+.venv/bin/python databricks/validate_local.py            # run the notebook's own cells locally and compare with data/
+```
+
+Import steps, differences from the local pipeline and troubleshooting are in `databricks/README.md`. The AI layer is not
+part of the notebook.
+
 ## Design notes
 - **Revenue** is `sum(price)`; freight is reported separately. Revenue and delivery tables use only `delivered` orders (`GOLD_ORDER_STATUSES` in `config.py`).
 - **Payments are aggregated per order before joining.** Joining raw payment rows onto order items repeats each item once per payment and inflates revenue. The `order_payment_*` columns in `order_details` repeat on every item of an order, so never sum them across rows.
@@ -152,5 +165,6 @@ main.py  ask.py  run_sql.py  config.py  requirements.txt  .env.example
 src/   spark_session.py  logging_setup.py  io_utils.py  pipeline.py  silver.py  gold.py  dq.py  sql_runner.py
 src/ai/ sql_guard.py  schema_context.py  llm_client.py  text_to_sql.py  grounding.py  compare.py  factory.py
 eval/  questions.json  run_eval.py  safety_prompts.json  run_safety.py  results/
+databricks/ olist_pipeline.py (generated)  build_notebook.py  dbx_io.py  notebook_tools.py  validate_local.py  README.md
 tests/ conftest.py  test_silver.py  test_gold.py  test_dq.py  test_sql.py  test_sql_guard.py  test_llm_client.py  ...
 ```
