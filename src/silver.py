@@ -1,20 +1,18 @@
-"""Silver layer: typed, de-duplicated, null-handled tables plus one wide join.
+"""Silver layer transformations: typed, de-duplicated, null-handled tables plus
+one wide join.
 
-Each clean_* function is pure (DataFrame in, DataFrame out) so it can be unit
-tested on small in-memory data.
+Everything here is pure: DataFrames in, DataFrames out. No file I/O, no config,
+no logging and no Spark actions, so the module can be imported into a
+Databricks notebook as is. Reading/writing lives in src/io_utils.py and the
+wiring in src/pipeline.py.
 """
-import logging
-from typing import List
+from typing import Dict, List
 
-from pyspark.sql import DataFrame, SparkSession, Window
+from pyspark.sql import DataFrame, Window
 from pyspark.sql import functions as F
 
-import config
-from src import io_utils
-
-log = logging.getLogger(__name__)
-
 TS_FMT = "yyyy-MM-dd HH:mm:ss"  # timestamp format used by the Olist CSVs
+MONEY = "decimal(10,2)"  # exact currency type (no float rounding drift)
 
 
 # --- helpers ---------------------------------------------------------------
@@ -27,21 +25,14 @@ def _clean_strings(df: DataFrame) -> DataFrame:
     return df
 
 
-def _dedupe(df: DataFrame, keys: List[str], name: str) -> DataFrame:
-    """Drop duplicate rows on `keys` and log how many were removed."""
-    before = df.count()
-    out = df.dropDuplicates(keys)
-    removed = before - out.count()
-    log.info("silver.%-22s duplicates removed on %s: %d", name, keys, removed)
-    return out
+def _dedupe(df: DataFrame, keys: List[str]) -> DataFrame:
+    """Keep one row per key."""
+    return df.dropDuplicates(keys)
 
 
-def _drop_null_keys(df: DataFrame, keys: List[str], name: str) -> DataFrame:
+def _drop_null_keys(df: DataFrame, keys: List[str]) -> DataFrame:
     """Rows without their key cannot be joined or deduped, so drop them."""
-    before = df.count()
-    out = df.dropna(subset=keys)
-    log.info("silver.%-22s null-key rows dropped: %d", name, before - out.count())
-    return out
+    return df.dropna(subset=keys)
 
 
 # --- per-table cleaning ----------------------------------------------------
@@ -57,8 +48,8 @@ def clean_orders(df: DataFrame) -> DataFrame:
         "order_estimated_delivery_date",
     ]:
         df = df.withColumn(c, F.to_timestamp(F.col(c), TS_FMT))
-    df = _drop_null_keys(df, ["order_id", "customer_id"], "orders")
-    return _dedupe(df, ["order_id"], "orders")
+    df = _drop_null_keys(df, ["order_id", "customer_id"])
+    return _dedupe(df, ["order_id"])
 
 
 def clean_order_items(df: DataFrame) -> DataFrame:
@@ -66,24 +57,24 @@ def clean_order_items(df: DataFrame) -> DataFrame:
     df = (
         df.withColumn("order_item_id", F.col("order_item_id").cast("int"))
         .withColumn("shipping_limit_date", F.to_timestamp("shipping_limit_date", TS_FMT))
-        .withColumn("price", F.col("price").cast("double"))
-        .withColumn("freight_value", F.col("freight_value").cast("double"))
+        .withColumn("price", F.col("price").cast(MONEY))
+        .withColumn("freight_value", F.col("freight_value").cast(MONEY))
     )
-    df = _drop_null_keys(df, ["order_id", "order_item_id", "product_id"], "order_items")
-    return _dedupe(df, ["order_id", "order_item_id"], "order_items")
+    df = _drop_null_keys(df, ["order_id", "order_item_id", "product_id"])
+    return _dedupe(df, ["order_id", "order_item_id"])
 
 
 def clean_customers(df: DataFrame) -> DataFrame:
     df = _clean_strings(df).withColumn("customer_state", F.upper("customer_state"))
     df = df.withColumn("customer_zip_code_prefix", F.col("customer_zip_code_prefix").cast("string"))
-    df = _drop_null_keys(df, ["customer_id"], "customers")
-    return _dedupe(df, ["customer_id"], "customers")
+    df = _drop_null_keys(df, ["customer_id"])
+    return _dedupe(df, ["customer_id"])
 
 
 def clean_sellers(df: DataFrame) -> DataFrame:
     df = _clean_strings(df).withColumn("seller_state", F.upper("seller_state"))
-    df = _drop_null_keys(df, ["seller_id"], "sellers")
-    return _dedupe(df, ["seller_id"], "sellers")
+    df = _drop_null_keys(df, ["seller_id"])
+    return _dedupe(df, ["seller_id"])
 
 
 def clean_category_translation(df: DataFrame) -> DataFrame:
@@ -91,8 +82,8 @@ def clean_category_translation(df: DataFrame) -> DataFrame:
     # column name, so strip it defensively.
     df = df.toDF(*[c.replace("﻿", "").strip() for c in df.columns])
     df = _clean_strings(df)
-    df = _drop_null_keys(df, ["product_category_name"], "category_translation")
-    return _dedupe(df, ["product_category_name"], "category_translation")
+    df = _drop_null_keys(df, ["product_category_name"])
+    return _dedupe(df, ["product_category_name"])
 
 
 def clean_products(products: DataFrame, translation: DataFrame) -> DataFrame:
@@ -104,8 +95,8 @@ def clean_products(products: DataFrame, translation: DataFrame) -> DataFrame:
         df = df.withColumn(c, F.col(c).cast("int"))
     for c in ["product_weight_g", "product_length_cm", "product_height_cm", "product_width_cm"]:
         df = df.withColumn(c, F.col(c).cast("double"))
-    df = _drop_null_keys(df, ["product_id"], "products")
-    df = _dedupe(df, ["product_id"], "products")
+    df = _drop_null_keys(df, ["product_id"])
+    df = _dedupe(df, ["product_id"])
 
     # Missing category -> explicit "unknown" so it shows up in reports.
     df = df.withColumn(
@@ -126,10 +117,10 @@ def clean_order_payments(df: DataFrame) -> DataFrame:
     df = (
         df.withColumn("payment_sequential", F.col("payment_sequential").cast("int"))
         .withColumn("payment_installments", F.col("payment_installments").cast("int"))
-        .withColumn("payment_value", F.col("payment_value").cast("double"))
+        .withColumn("payment_value", F.col("payment_value").cast(MONEY))
     )
-    df = _drop_null_keys(df, ["order_id", "payment_sequential"], "order_payments")
-    return _dedupe(df, ["order_id", "payment_sequential"], "order_payments")
+    df = _drop_null_keys(df, ["order_id", "payment_sequential"])
+    return _dedupe(df, ["order_id", "payment_sequential"])
 
 
 def clean_order_reviews(df: DataFrame) -> DataFrame:
@@ -139,9 +130,9 @@ def clean_order_reviews(df: DataFrame) -> DataFrame:
         .withColumn("review_creation_date", F.to_timestamp("review_creation_date", TS_FMT))
         .withColumn("review_answer_timestamp", F.to_timestamp("review_answer_timestamp", TS_FMT))
     )
-    df = _drop_null_keys(df, ["review_id", "order_id"], "order_reviews")
+    df = _drop_null_keys(df, ["review_id", "order_id"])
     # review_id repeats across orders in the source, so the key is the pair.
-    return _dedupe(df, ["review_id", "order_id"], "order_reviews")
+    return _dedupe(df, ["review_id", "order_id"])
 
 
 def clean_geolocation(df: DataFrame) -> DataFrame:
@@ -149,16 +140,14 @@ def clean_geolocation(df: DataFrame) -> DataFrame:
     df = df.withColumn("geolocation_lat", F.col("geolocation_lat").cast("double")).withColumn(
         "geolocation_lng", F.col("geolocation_lng").cast("double")
     )
-    df = _drop_null_keys(df, ["geolocation_zip_code_prefix"], "geolocation")
+    df = _drop_null_keys(df, ["geolocation_zip_code_prefix"])
     # ~1M rows with many points per zip prefix -> one centroid row per prefix.
-    out = df.groupBy("geolocation_zip_code_prefix").agg(
+    return df.groupBy("geolocation_zip_code_prefix").agg(
         F.avg("geolocation_lat").alias("geolocation_lat"),
         F.avg("geolocation_lng").alias("geolocation_lng"),
         F.min("geolocation_city").alias("geolocation_city"),
         F.min(F.upper("geolocation_state")).alias("geolocation_state"),
     )
-    log.info("silver.%-22s collapsed %d rows to %d zip prefixes", "geolocation", df.count(), out.count())
-    return out
 
 
 # --- wide table ------------------------------------------------------------
@@ -211,39 +200,49 @@ def build_order_details(
         "product_category_name_english",
         F.coalesce(F.col("product_category_name_english"), F.lit("unknown")),
     )
-    # Delivery metrics (NULL for orders that were never delivered).
+    # Delivery metrics. Without a delivered date there is nothing to measure:
+    # all three stay NULL (never 0 / false), so averages and % late only ever
+    # see orders that really arrived.
     delivered = F.col("order_delivered_customer_date")
+    estimated = F.col("order_estimated_delivery_date")
+    has_delivery = delivered.isNotNull()
+    delay = F.datediff(delivered, estimated)
     df = (
-        df.withColumn("delivery_days", F.datediff(delivered, F.col("order_purchase_timestamp")))
-        .withColumn("delivery_delay_days", F.datediff(delivered, F.col("order_estimated_delivery_date")))
-        .withColumn("is_late", F.when(delivered.isNull(), None).otherwise(F.col("delivery_delay_days") > 0))
+        df.withColumn(
+            "delivery_days",
+            F.when(has_delivery, F.datediff(delivered, F.col("order_purchase_timestamp"))),
+        )
+        .withColumn("delivery_delay_days", F.when(has_delivery, delay))
+        .withColumn("is_late", F.when(has_delivery & estimated.isNotNull(), delay > 0))
     )
     return df
 
 
-# --- orchestration ---------------------------------------------------------
-def run_silver(spark: SparkSession) -> None:
-    """Read bronze, clean every table, write silver, then build order_details."""
-    log.info("=== SILVER: start ===")
+# --- whole-layer transformation -------------------------------------------
+def build_silver(bronze: Dict[str, DataFrame]) -> Dict[str, DataFrame]:
+    """Transform all bronze tables into silver tables (pure, no I/O).
 
-    def bronze(name: str) -> DataFrame:
-        return io_utils.read_parquet(spark, config.BRONZE_DIR / name)
-
-    def save(df: DataFrame, name: str) -> DataFrame:
-        io_utils.write_parquet(df, config.SILVER_DIR / name, f"silver.{name}")
-        # Re-read so downstream steps use the persisted data, not the full plan.
-        return io_utils.read_parquet(spark, config.SILVER_DIR / name)
-
-    orders = save(clean_orders(bronze("orders")), "orders")
-    items = save(clean_order_items(bronze("order_items")), "order_items")
-    customers = save(clean_customers(bronze("customers")), "customers")
-    save(clean_sellers(bronze("sellers")), "sellers")
-    translation = clean_category_translation(bronze("category_translation"))
-    products = save(clean_products(bronze("products"), translation), "products")
-    payments = save(clean_order_payments(bronze("order_payments")), "order_payments")
-    save(clean_order_reviews(bronze("order_reviews")), "order_reviews")
-    save(clean_geolocation(bronze("geolocation")), "geolocation")
-
+    `bronze` maps table name -> DataFrame (keys of config.RAW_FILES). The
+    returned dict maps silver table name -> DataFrame, including `order_details`.
+    """
+    orders = clean_orders(bronze["orders"])
+    items = clean_order_items(bronze["order_items"])
+    customers = clean_customers(bronze["customers"])
+    sellers = clean_sellers(bronze["sellers"])
+    translation = clean_category_translation(bronze["category_translation"])
+    products = clean_products(bronze["products"], translation)
+    payments = clean_order_payments(bronze["order_payments"])
+    reviews = clean_order_reviews(bronze["order_reviews"])
+    geolocation = clean_geolocation(bronze["geolocation"])
     details = build_order_details(orders, items, customers, products, payments)
-    save(details, "order_details")
-    log.info("=== SILVER: done ===")
+    return {
+        "orders": orders,
+        "order_items": items,
+        "customers": customers,
+        "sellers": sellers,
+        "products": products,
+        "order_payments": payments,
+        "order_reviews": reviews,
+        "geolocation": geolocation,
+        "order_details": details,
+    }

@@ -10,15 +10,13 @@ import sys
 import time
 
 import config
-from src.bronze import ingest_all
-from src.gold import run_gold
 from src.logging_setup import setup_logging
-from src.silver import run_silver
+from src.pipeline import run_bronze, run_gold, run_silver
 from src.spark_session import get_spark
 
 log = logging.getLogger("main")
 
-LAYERS = {"bronze": ingest_all, "silver": run_silver, "gold": run_gold}
+LAYERS = {"bronze": run_bronze, "silver": run_silver, "gold": run_gold}
 
 
 def main() -> int:

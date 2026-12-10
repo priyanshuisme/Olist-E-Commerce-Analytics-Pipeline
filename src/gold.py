@@ -3,16 +3,13 @@
 Revenue = sum(price) (freight is reported separately). Revenue and delivery
 tables only use orders whose status is in config.GOLD_ORDER_STATUSES.
 """
-import logging
-from typing import List
+from typing import Dict, List
 
-from pyspark.sql import DataFrame, SparkSession, Window
+from pyspark.sql import DataFrame, Window
 from pyspark.sql import functions as F
 
-import config
-from src import io_utils
-
-log = logging.getLogger(__name__)
+# Pure transformations only: no file I/O, config or logging (see io_utils.py
+# and pipeline.py), so this module can be reused as is in a Databricks notebook.
 
 
 def _filter_status(df: DataFrame, statuses: List[str]) -> DataFrame:
@@ -100,22 +97,19 @@ def payment_type_mix(payments: DataFrame, orders: DataFrame, statuses: List[str]
     )
 
 
-def run_gold(spark: SparkSession) -> None:
-    """Read silver and write the four gold deliverables."""
-    log.info("=== GOLD: start ===")
-    statuses = config.GOLD_ORDER_STATUSES
-    details = io_utils.read_parquet(spark, config.SILVER_DIR / "order_details")
-    payments = io_utils.read_parquet(spark, config.SILVER_DIR / "order_payments")
-    orders = io_utils.read_parquet(spark, config.SILVER_DIR / "orders")
+def build_gold(
+    silver: Dict[str, DataFrame], statuses: List[str], top_n: int
+) -> Dict[str, DataFrame]:
+    """Build every gold table from silver tables (pure, no I/O).
 
-    outputs = {
+    `silver` needs the keys order_details, order_payments and orders.
+    """
+    details, payments, orders = silver["order_details"], silver["order_payments"], silver["orders"]
+    return {
         "sales_daily": sales_daily(details, statuses),
         "sales_monthly": sales_monthly(details, statuses),
         "delivery_delay_by_category_state": delivery_delay_by_category_state(details, statuses),
-        "top_customers": top_customers(details, statuses, config.TOP_N),
-        "top_sellers": top_sellers(details, statuses, config.TOP_N),
+        "top_customers": top_customers(details, statuses, top_n),
+        "top_sellers": top_sellers(details, statuses, top_n),
         "payment_type_mix": payment_type_mix(payments, orders, statuses),
     }
-    for name, df in outputs.items():
-        io_utils.write_parquet(df, config.GOLD_DIR / name, f"gold.{name}")
-    log.info("=== GOLD: done ===")

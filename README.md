@@ -44,11 +44,22 @@ Logs go to the console and `logs/pipeline.log`.
 - **Orders with no items** are dropped from `order_details` (they are not sales). Items whose product is missing keep the row with category `unknown`.
 - **Categories** missing from the translation file fall back to their Portuguese name; a NULL category becomes `unknown`.
 - **Geolocation** is collapsed to one centroid row per zip prefix. It is written to silver but not joined into `order_details`.
-- Money columns are `double`; switch to `decimal` if you need exact cents.
+- **Money** (`price`, `freight_value`, `payment_value`) is `decimal(10,2)`, so sums are exact. Gold sums widen to `decimal(21,2)`.
+- **Delivery metrics are NULL, not 0/false, when an order has no delivered date**: `delivery_days`, `delivery_delay_days` and `is_late` are only set for orders that arrived. A genuine on-time delivery is `0` / `false`, which stays distinct from "not delivered".
 
-## Layout
+## Code structure
+`src/silver.py` and `src/gold.py` are **pure** (DataFrame in, DataFrame out; no file I/O, config or logging), so they can be imported into a Databricks notebook unchanged:
+
+```python
+from src import silver, gold
+silver_tables = silver.build_silver({"orders": ..., "order_items": ..., ...})  # dict of DataFrames
+gold_tables = gold.build_gold(silver_tables, ["delivered"], top_n=100)
+```
+
+All reading and writing is in `src/io_utils.py`; `src/pipeline.py` wires I/O to the transformations.
+
 ```
 main.py  config.py  requirements.txt
-src/   spark_session.py  logging_setup.py  io_utils.py  bronze.py  silver.py  gold.py
+src/   spark_session.py  logging_setup.py  io_utils.py  pipeline.py  silver.py  gold.py
 tests/ conftest.py  test_silver.py  test_gold.py
 ```
