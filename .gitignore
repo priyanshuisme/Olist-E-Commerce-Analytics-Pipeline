@@ -1,0 +1,18 @@
+# Data lives outside version control
+data/
+logs/
+
+# Secrets and environments
+.env
+.venv/
+
+# OS / tooling noise
+.DS_Store
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Spark local artifacts
+spark-warehouse/
+metastore_db/
+derby.log
