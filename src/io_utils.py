@@ -3,6 +3,7 @@
 The transformation modules (silver.py, gold.py) never touch the filesystem, so
 in Databricks you can swap this module for spark.table()/saveAsTable() calls.
 """
+import csv
 import logging
 from pathlib import Path
 from typing import Dict, Iterable
@@ -36,6 +37,25 @@ def write_parquet(df: DataFrame, path: Path, name: str) -> int:
     rows = df.sparkSession.read.parquet(str(path)).count()
     log.info("wrote %-28s rows=%-9d -> %s", name, rows, path)
     return rows
+
+
+def append_parquet(df: DataFrame, path: Path, name: str) -> None:
+    """Append rows to a Parquet table (used for the DQ audit history)."""
+    df.write.mode("append").parquet(str(path))
+    log.info("appended %-26s -> %s", name, path)
+
+
+def count_csv_records(path: Path) -> int:
+    """Count data records (header excluded) with Python's csv module.
+
+    Deliberately NOT Spark: bronze is read by Spark's CSV parser, so counting
+    with a second, independent parser makes the source-vs-bronze check a real
+    cross-check. It also handles quoted fields that contain newlines.
+    """
+    with open(path, newline="", encoding="utf-8-sig") as f:
+        reader = csv.reader(f)
+        next(reader, None)  # header
+        return sum(1 for row in reader if row)  # skip fully blank lines
 
 
 def read_tables(spark: SparkSession, base_dir: Path, names: Iterable[str]) -> Dict[str, DataFrame]:

@@ -38,6 +38,29 @@ Logs go to the console and `logs/pipeline.log`.
 - `top_customers`, `top_sellers`: top 100 by revenue (customers keyed on `customer_unique_id`)
 - `payment_type_mix`: payments and value by type, with % shares
 
+## Data quality
+Checks run automatically after each layer (`src/dq.py`; rules live in `config.py`). Every check writes one row
+(`run_id, run_timestamp, layer, table, check_name, expected, actual, status, details`) appended to
+`data/audit/dq_results`, so runs build up history. A PASS/FAIL summary prints at the end of every run.
+
+```bash
+.venv/bin/python main.py --fail-on-dq   # exit code 2 if any check FAILs (1 = pipeline error)
+```
+
+| Check | Layers |
+|-------|--------|
+| Record counts: CSV vs bronze (independent `csv` parser), bronze vs silver (expected count derived from bronze: NULL keys and duplicates removed; geolocation collapse explained), silver vs gold | all |
+| NULLs on key columns, duplicates on primary keys | all |
+| Schema (column names and types) vs `EXPECTED_SCHEMAS` | all |
+| Freshness of `order_purchase_timestamp` (`FRESHNESS_MAX_AGE_DAYS`, measured against `FRESHNESS_REFERENCE_DATE`) | silver |
+| Revenue reconciliation: silver delivered `sum(price)` = gold daily = gold monthly (exact decimals) | gold |
+| Referential integrity (`REFERENTIAL_RULES`: items→orders/products/sellers, orders→customers, ...) | silver |
+
+`src/dq.py` is pure like the transformations: it takes DataFrames and returns result rows. Reading, the audit
+append and logging are in `io_utils.py` / `pipeline.py`. The freshness reference date is pinned to the end of the
+Olist export (2018-10-31) because the data is a static snapshot; set it to `None` to measure against today.
+Set `OLIST_DATA_DIR` to run the pipeline against another data folder (useful for testing failures on a copy).
+
 ## Design notes
 - **Revenue** is `sum(price)`; freight is reported separately. Revenue and delivery tables use only `delivered` orders (`GOLD_ORDER_STATUSES` in `config.py`).
 - **Payments are aggregated per order before joining.** Joining raw payment rows onto order items repeats each item once per payment and inflates revenue. The `order_payment_*` columns in `order_details` repeat on every item of an order, so never sum them across rows.
