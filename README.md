@@ -61,6 +61,35 @@ append and logging are in `io_utils.py` / `pipeline.py`. The freshness reference
 Olist export (2018-10-31) because the data is a static snapshot; set it to `None` to measure against today.
 Set `OLIST_DATA_DIR` to run the pipeline against another data folder (useful for testing failures on a copy).
 
+## SQL analysis
+`sql/analysis.sql` holds 8 business queries (9 statements, query 8 has an unoptimized and an optimized version).
+Each has a comment block with the business question, the technique and how NULLs are handled. The SQL lives only in
+that file, so any statement can be pasted into a Databricks `%sql` cell. The silver and gold tables are used by their
+table names (`order_details`, `sellers`, `sales_monthly`, ...).
+
+```bash
+.venv/bin/python run_sql.py --list              # list the queries
+.venv/bin/python run_sql.py --query 3           # run one (add --rows N)
+.venv/bin/python run_sql.py --query 8 --explain # run both variants: same rows? scans, timings, plans
+.venv/bin/python run_sql.py --all
+```
+
+| # | Question | Technique |
+|---|----------|-----------|
+| 1 | Top 3 categories by revenue in each state | `ROW_NUMBER() OVER (PARTITION BY ...)` |
+| 2 | Month-over-month revenue growth % | `LAG` |
+| 3 | Running total and 3-month moving average | `SUM/AVG OVER` with `ROWS` frames |
+| 4 | Customers with above-average delivery delay | CTEs, order-level de-duplication |
+| 5 | Seller states ranked by late-delivery rate | CTE, join to `sellers`, `RANK` |
+| 6 | Repeat purchases: first order, order count, days to second order | `ROW_NUMBER`, `LEAD`, `COUNT OVER` |
+| 7 | Category revenue with cumulative % (80/20) | `SUM OVER ()`, running `SUM` |
+| 8 | Late-revenue share by state, written two ways | correlated subqueries vs one conditional aggregation |
+
+Rules every query follows: revenue is `SUM(price)` of delivered orders; per-order measures are de-duplicated first
+(`order_details` has one row per item); orders with no delivered date have NULL delay and NULL `is_late` and are
+excluded from delay and late-rate maths, never counted as 0 or on time; the repeated `order_payment_*` columns are never
+summed (a test enforces this). `src/sql_runner.py` parses the file and registers the Parquet tables as temp views.
+
 ## Design notes
 - **Revenue** is `sum(price)`; freight is reported separately. Revenue and delivery tables use only `delivered` orders (`GOLD_ORDER_STATUSES` in `config.py`).
 - **Payments are aggregated per order before joining.** Joining raw payment rows onto order items repeats each item once per payment and inflates revenue. The `order_payment_*` columns in `order_details` repeat on every item of an order, so never sum them across rows.

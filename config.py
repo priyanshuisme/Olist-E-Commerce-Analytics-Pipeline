@@ -15,6 +15,7 @@ BRONZE_DIR = DATA_DIR / "bronze"
 SILVER_DIR = DATA_DIR / "silver"
 GOLD_DIR = DATA_DIR / "gold"
 LOG_DIR = PROJECT_ROOT / "logs"
+ANALYSIS_SQL = PROJECT_ROOT / "sql" / "analysis.sql"  # the analysis queries
 
 # --- Source files: table name -> CSV filename ------------------------------
 RAW_FILES = {

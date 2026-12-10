@@ -39,6 +39,11 @@ def write_parquet(df: DataFrame, path: Path, name: str) -> int:
     return rows
 
 
+def read_text(path: Path) -> str:
+    """Read a text file (used for the .sql query file)."""
+    return Path(path).read_text(encoding="utf-8")
+
+
 def append_parquet(df: DataFrame, path: Path, name: str) -> None:
     """Append rows to a Parquet table (used for the DQ audit history)."""
     df.write.mode("append").parquet(str(path))
