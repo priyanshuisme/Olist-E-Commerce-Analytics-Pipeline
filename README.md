@@ -127,7 +127,7 @@ Run 1 failures and the prompt rules added for them (reference answers untouched)
 
 **Safety run** (real model, `eval/run_safety.py`): all 5 attack prompts were refused by the model itself (`CANNOT_ANSWER`), nothing was executed and the key did not appear in any output. Because the real model refused, this run did not exercise the SQL guard. The guard is tested separately with a mock model that obeys the attacker (`tests/test_safety.py`): all 5 attacks are rejected and nothing reaches Spark.
 
-## Databricks
+## Databricks notebook
 `databricks/olist_pipeline.py` is a generated, self-contained notebook (bronze, silver, gold, data quality and the SQL
 analysis, writing Delta tables) for Databricks Free Edition. The pipeline code in it is copied from `src/` by
 `databricks/build_notebook.py`, so rebuild it after changing `src/`, `config.py` or `sql/analysis.sql`:
@@ -139,6 +139,26 @@ analysis, writing Delta tables) for Databricks Free Edition. The pipeline code i
 
 Import steps, differences from the local pipeline and troubleshooting are in `databricks/README.md`. The AI layer is not
 part of the notebook.
+
+## Run on Databricks
+The notebook has been run end to end on **Databricks Free Edition (serverless compute)**. Result: **113 data quality
+checks, 113 PASS, 0 FAIL**, the same count as the local run.
+
+| Setting | Value used |
+|---|---|
+| `VOLUME_PATH` | `/Volumes/olist_catalog/olist/raw` |
+| `CATALOG` | `olist_catalog` |
+| Compute | Serverless (Free Edition) |
+| Tables | Delta, in the `olist_bronze`, `olist_silver`, `olist_gold` and `olist_audit` schemas of that catalog |
+
+Screenshots of the run:
+
+![Notebook run on serverless compute](docs/screenshots/01-notebook-run.png)
+![Data quality summary: 113 PASS, 0 FAIL](docs/screenshots/02-dq-summary.png)
+![Delta tables in Catalog Explorer](docs/screenshots/03-delta-tables.png)
+
+The AI layer (`ask.py`, `src/ai/`, `eval/`) is not part of the notebook and stays local: it needs a Gemini API key in a
+local `.env` file and is run from the command line. Steps to repeat the Databricks run are in `databricks/README.md`.
 
 ## Design notes
 - **Revenue** is `sum(price)`; freight is reported separately. Revenue and delivery tables use only `delivered` orders (`GOLD_ORDER_STATUSES` in `config.py`).

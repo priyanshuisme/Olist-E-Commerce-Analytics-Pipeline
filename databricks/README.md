@@ -82,9 +82,10 @@ end to end on real data with Parquet instead of Delta (113 checks pass, all 15 s
 counts as the local pipeline, revenue reconciles, all SQL cells execute). Run it yourself with
 `python databricks/validate_local.py` and `pytest tests/test_databricks_notebook.py`.
 
-**Not checked, because it needs a real workspace:** the import itself, Delta writes (`saveAsTable` with the `delta`
-format), Unity Catalog permissions and the `CREATE SCHEMA` statements, reading from a Volume, whether serverless accepts
-the two Spark settings, and runtimes. Those are the first things to look at if something fails.
+**Checked on Databricks:** the notebook was run end to end on Free Edition serverless compute (catalog `olist_catalog`,
+volume path `/Volumes/olist_catalog/olist/raw`) and finished with 113 data quality checks, 113 PASS and 0 FAIL. That
+covers the import, Delta writes, `CREATE SCHEMA`, reading from a Volume and the two Spark settings. Runtimes were not
+recorded here. If a later change breaks something, those are the first things to look at.
 
 ## Troubleshooting
 
